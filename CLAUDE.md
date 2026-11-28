@@ -1,0 +1,78 @@
+# Fábrica de videos 3D (TikTok / Reels)
+
+Sistema para hacer videos verticales animados en 3D de forma automática: guion → voz con IA → subtítulos palabra por palabra → escena 3D → MP4 1080×1920.
+
+El dueño es Audi (creador de contenido). Trabaja en Windows con VS Code. Explícale todo en español, en pasos simples, y prefiere soluciones que se usen desde VS Code y no desde la terminal.
+
+## Tipos de video
+
+1. **Cómico "dato absurdo" (15–20 s).** Arranca con "¿Sabías que…?", se va complicando con detalles absurdos y cierra con un remate obvio y un gag visual. Termina con "Sígueme para más datos". Narrador serio y documental. Ejemplo: `guiones/arepa_hipopotamo.json`.
+2. **Explicativo "¿Por qué…?" (≈60 s), estilo CGI.** Gancho con la pregunta, "no es por X", explicación con planos cercanos, un dato fuerte con número y cierre. Este tipo todavía no tiene plantilla: es el siguiente paso.
+
+## Cómo funciona
+
+```
+guiones/<id>.json  →  hacer_video.py
+   1. pipeline/voz.py      Gemini TTS (GEMINI_API_KEY en .env) → salida/<id>/voz.wav
+   2. pipeline/tiempos.py  faster-whisper da el tiempo de cada palabra y se pega al texto EXACTO del guion
+   3. salida/<id>/job.json palabras con tiempos + planos con inicio/fin
+   4. pipeline/render.py   Chromium (Playwright) abre motor/index.html?job=…, llama window.ponerTiempo(t)
+                           cuadro por cuadro y lo manda por tubería a FFmpeg (imageio-ffmpeg) con la voz
+```
+
+- `motor/motor.js`: renderer Three.js, subtítulos palabra por palabra (bloques de hasta 5 palabras, la palabra activa crece y las palabras `*clave*` van en color), píldoras/etiquetas, barra de progreso y marca. La parte visual es un lienzo de 540×960 CSS con `device_scale_factor=2`, o sea 1080×1920.
+- `motor/kit.js`: utilidades (`tramo`, `suave`, `lerp`), materiales, `luzDia` y `luzNoche` (CGI oscuro), `arbol`, `texturaTexto` y `crearPersonaje` (muñeco reutilizable con `caminar`, `comer`, `parpadear`, `mano` y `anclaCabeza`).
+- `motor/vendor/three.module.js`: Three.js r170 incluido en el proyecto, para no necesitar npm.
+- `escenas/<nombre>.js`: una escena por video (o reutilizable). Exporta `default function crear(ctx)` y devuelve `{ actualizar(t), planos: { nombrePlano(tLocal, duracion, t) } }`.
+  - `ctx` = `{ THREE, escena, camara, renderer, kit, job, T, anclas, duracion }`.
+  - `T.<plano>.inicio / .fin` son los segundos reales de cada plano (dependen de la voz). Las animaciones se sincronizan con ellos, nunca con segundos fijos.
+  - `anclas.<nombre> = Object3D` permite poner una píldora encima de ese objeto (`userData.alturaEtiqueta` es el desfase vertical).
+  - Todo tiene que ser **determinista** según `t`: nada de `Math.random()` sin semilla, `Date.now()` ni requestAnimationFrame dentro de la escena.
+
+## Formato del guion
+
+```json
+{
+  "id": "arepa_hipopotamo",
+  "tipo": "comico",
+  "escena": "arepa_hipopotamo",
+  "texto": "… un *hipopótamo* de *tres mil kilos* …",
+  "voz": { "voz": "Charon", "estilo": "opcional, reemplaza al de config.json" },
+  "planos": [
+    { "plano": "intro", "desde": "¿Sabías", "etiqueta": "Arepa con queso", "ancla": "arepa" },
+    { "plano": "hipo",  "desde": "hipopótamo", "etiqueta": "3.000 kg", "ancla": "hipo" }
+  ]
+}
+```
+- `*palabras*` = resaltadas en los subtítulos (pueden ser varias seguidas).
+- Cada plano empieza en la palabra `desde`, que se busca en orden y sin importar tildes ni puntuación. El primero siempre empieza en 0.
+- `etiqueta` es opcional y pone una píldora. Si tiene `ancla`, la píldora sigue a ese objeto 3D. Si no, sale grande en el centro.
+- Los números se escriben en letras en el `texto` ("tres mil") para que la voz los lea bien. En la etiqueta van en cifras ("3.000 kg").
+
+## Comandos
+
+```
+python hacer_video.py guiones/<id>.json --sin-voz --rapido   # prueba rápida: sin API, 540×960, 15 fps
+python hacer_video.py guiones/<id>.json                       # video final con voz
+python hacer_video.py guiones/<id>.json --rehacer-voz         # cambiar la voz
+```
+Vista previa en vivo: corre `python -m http.server 8000` en la raíz y abre `http://localhost:8000/motor/index.html?job=../salida/<id>/job.json&play=1`.
+
+## Para hacer un video nuevo
+
+1. Escribe el guion en `guiones/<id>.json`. Para los cómicos, sigue la estructura del dato absurdo.
+2. Reutiliza una escena si sirve. Si no, crea `escenas/<id>.js` copiando la estructura de `arepa_hipopotamo.js`: decorado, personajes, `actualizar(t)` y una función de cámara por plano.
+3. Prueba con `--sin-voz --rapido`, revisa los cuadros (por ejemplo, saca una grilla con ffmpeg) y ajusta las cámaras. Los errores más comunes son objetos que tapan la cámara y etiquetas que quedan fuera del cuadro.
+4. Haz el video final con voz.
+
+## Estilo visual
+
+- Lo que más le gusta a Audi: el **CGI** (iluminación de cine, sombras suaves, ACES) y el 3D explicativo limpio. Personajes hechos con formas simples (cápsulas, esferas, cajas), estilo muñeco.
+- Subtítulos arriba, en Montserrat 800, con palabras clave en amarillo `#ffd23f` (se cambia en `config.json`).
+- La marca (`config.json → marca`) va arriba a la izquierda.
+
+## Pendiente
+
+- Plantilla explicativa de 1 minuto en CGI (varias escenas, macro, desenfoque de fondo y contador de datos).
+- Música de fondo y efectos de sonido (golpe, "pop" de las etiquetas).
+- Hacer varios videos seguidos desde una lista de guiones.

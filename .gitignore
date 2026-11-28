@@ -1,0 +1,6 @@
+.env
+salida/*
+!salida/.gitkeep
+__pycache__/
+*.pyc
+.venv/
