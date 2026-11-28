@@ -17,7 +17,9 @@ guiones/<id>.json  →  hacer_video.py
    2. pipeline/tiempos.py  faster-whisper da el tiempo de cada palabra y se pega al texto EXACTO del guion
    3. salida/<id>/job.json palabras con tiempos + planos con inicio/fin
    4. pipeline/render.py   Chromium (Playwright) abre motor/index.html?job=…, llama window.ponerTiempo(t)
-                           cuadro por cuadro y lo manda por tubería a FFmpeg (imageio-ffmpeg) con la voz
+                           cuadro por cuadro y lo manda por tubería a FFmpeg (imageio-ffmpeg) → video mudo
+   5. pipeline/audio.py    sintetiza efectos y música (numpy), mezcla con la voz (la música baja cuando
+                           hay voz) y se une al video
 ```
 
 - `motor/motor.js`: renderer Three.js, subtítulos palabra por palabra (bloques de hasta 5 palabras, la palabra activa crece y las palabras `*clave*` van en color), píldoras/etiquetas, barra de progreso y marca. La parte visual es un lienzo de 540×960 CSS con `device_scale_factor=2`, o sea 1080×1920.
@@ -27,6 +29,8 @@ guiones/<id>.json  →  hacer_video.py
   - `ctx` = `{ THREE, escena, camara, renderer, kit, job, T, anclas, duracion }`.
   - `T.<plano>.inicio / .fin` son los segundos reales de cada plano (dependen de la voz). Las animaciones se sincronizan con ellos, nunca con segundos fijos.
   - `anclas.<nombre> = Object3D` permite poner una píldora encima de ese objeto (`userData.alturaEtiqueta` es el desfase vertical).
+  - Opcional: `sonidos()` devuelve `[{t, tipo, vol}]` con tipo `pop | whoosh | paso | golpe | plop | silbido | mordisco | trago`, y `musica()` devuelve `[{tipo:'suspenso', desde, hasta}, {tipo:'final', desde}]`. El motor ya pone solo un "whoosh" en cada corte y un "pop" en cada píldora.
+  - Un plano se puede partir en sub-planos dentro de su función de cámara (ver `remate` en arepa_hipopotamo.js).
   - Todo tiene que ser **determinista** según `t`: nada de `Math.random()` sin semilla, `Date.now()` ni requestAnimationFrame dentro de la escena.
 
 ## Formato del guion
@@ -47,6 +51,7 @@ guiones/<id>.json  →  hacer_video.py
 - `*palabras*` = resaltadas en los subtítulos (pueden ser varias seguidas).
 - `[etiquetas]` = indicaciones de actuación para la voz, en inglés porque así funcionan mejor: `[mysterious, lowering voice]`, `[building suspense]`, `[dramatic pause]`, `[deadpan]`, `[chuckles]`, `[whispers]`, `[excited]`. No salen en los subtítulos. Usa varias en cada guion: sin ellas la voz suena plana.
 - Cada plano empieza en la palabra `desde`, que se busca en orden y sin importar tildes ni puntuación. El primero siempre empieza en 0.
+- `"cola"`: segundos extra después de la última palabra (por defecto 1.0). Súbelo si el gag final necesita tiempo.
 - `etiqueta` es opcional y pone una píldora. Si tiene `ancla`, la píldora sigue a ese objeto 3D. Si no, sale grande en el centro.
 - Los números se escriben en letras en el `texto` ("tres mil") para que la voz los lea bien. En la etiqueta van en cifras ("3.000 kg").
 
@@ -73,6 +78,12 @@ Vista previa en vivo: corre `python -m http.server 8000` en la raíz y abre `htt
 3. Prueba con `--sin-voz --rapido`, revisa los cuadros (por ejemplo, saca una grilla con ffmpeg) y ajusta las cámaras. Los errores más comunes son objetos que tapan la cámara y etiquetas que quedan fuera del cuadro.
 4. Haz el video final con voz.
 
+## Sonido
+
+- Los efectos y la música se generan con código (sin archivos ni derechos de autor). Volúmenes en `config.json → sonido → {musica, efectos}` (por defecto 0.22 y 0.7).
+- Música propia: pon `audio/musica/comico.mp3` (o `explicativo.mp3`) y se usa en bucle en lugar de la sintetizada.
+- En los cómicos, la música de suspenso se corta en seco antes de la pausa dramática, y el remate entra en silencio. Esa es la gracia.
+
 ## Estilo visual
 
 - Lo que más le gusta a Audi: el **CGI** (iluminación de cine, sombras suaves, ACES) y el 3D explicativo limpio. Personajes hechos con formas simples (cápsulas, esferas, cajas), estilo muñeco.
@@ -82,5 +93,4 @@ Vista previa en vivo: corre `python -m http.server 8000` en la raíz y abre `htt
 ## Pendiente
 
 - Plantilla explicativa de 1 minuto en CGI (varias escenas, macro, desenfoque de fondo y contador de datos).
-- Música de fondo y efectos de sonido (golpe, "pop" de las etiquetas).
 - Hacer varios videos seguidos desde una lista de guiones.
