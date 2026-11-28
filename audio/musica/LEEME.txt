@@ -1,0 +1,2 @@
+Pon aquí tu propia música (opcional): comico.mp3 o explicativo.mp3.
+Si no hay archivo, se usa la música sintetizada de pipeline/audio.py.

@@ -28,7 +28,8 @@ def _servidor():
     return srv
 
 
-def grabar(ruta_job, duracion, ruta_mp4, audio=None, fps=30, escala=2):
+def grabar(ruta_job, duracion, ruta_mp4, fps=30, escala=2):
+    """Graba el video SIN audio y devuelve (eventos_de_sonido, musica) que declaró la escena."""
     from playwright.sync_api import sync_playwright
 
     srv = _servidor()
@@ -37,14 +38,9 @@ def grabar(ruta_job, duracion, ruta_mp4, audio=None, fps=30, escala=2):
     total = int(round(duracion * fps))
 
     cmd = [ffmpeg_exe(), "-y", "-loglevel", "error",
-           "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-"]
-    if audio:
-        cmd += ["-i", str(audio)]
-    else:
-        cmd += ["-f", "lavfi", "-t", f"{duracion:.3f}", "-i", "anullsrc=r=44100:cl=stereo"]
-    cmd += ["-vf", f"scale={ancho}:{alto}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
-            "-movflags", "+faststart", str(ruta_mp4)]
+           "-f", "image2pipe", "-framerate", str(fps), "-c:v", "mjpeg", "-i", "-",
+           "-vf", f"scale={ancho}:{alto}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+           "-pix_fmt", "yuv420p", "-an", str(ruta_mp4)]
     ff = subprocess.Popen(cmd, stdin=subprocess.PIPE)
 
     args = []
@@ -56,6 +52,8 @@ def grabar(ruta_job, duracion, ruta_mp4, audio=None, fps=30, escala=2):
         pag.on("pageerror", lambda e: print("  error en la escena:", e))
         pag.goto(url)
         pag.wait_for_function("window.LISTO === true", timeout=120000)
+        eventos = pag.evaluate("window.SONIDOS || []")
+        musica = pag.evaluate("window.MUSICA || []")
         lienzo = pag.locator("#lienzo")
         for i in range(total):
             pag.evaluate(f"window.ponerTiempo({i / fps})")
@@ -68,4 +66,12 @@ def grabar(ruta_job, duracion, ruta_mp4, audio=None, fps=30, escala=2):
     srv.shutdown()
     if ff.returncode != 0:
         raise SystemExit("FFmpeg falló al armar el video.")
+    return eventos, musica
+
+
+def unir(video_mudo, audio_wav, ruta_mp4):
+    cmd = [ffmpeg_exe(), "-y", "-loglevel", "error", "-i", str(video_mudo), "-i", str(audio_wav),
+           "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(ruta_mp4)]
+    if subprocess.run(cmd).returncode != 0:
+        raise SystemExit("FFmpeg falló al unir video y audio.")
     return ruta_mp4

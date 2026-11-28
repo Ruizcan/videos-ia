@@ -114,6 +114,20 @@ window.ponerTiempo = function (t) {
   renderer.render(escena, camara);
 };
 
+// ---------- sonido: eventos para pipeline/audio.py ----------
+// Automáticos: "whoosh" en cada corte de plano y "pop" cuando aparece una píldora.
+// La escena puede añadir los suyos con sonidos() y elegir la música con musica().
+{
+  const eventos = [];
+  job.planos.forEach((p, i) => {
+    if (i > 0) eventos.push({ t: p.inicio, tipo: 'whoosh', vol: 0.3 });
+    if (p.etiqueta) eventos.push({ t: p.inicio + 0.2, tipo: 'pop', vol: 0.55 });
+  });
+  if (escenaViva.sonidos) eventos.push(...escenaViva.sonidos());
+  window.SONIDOS = eventos;
+  window.MUSICA = escenaViva.musica ? escenaViva.musica() : [];
+}
+
 await document.fonts.ready;
 window.ponerTiempo(0);
 window.LISTO = true;

@@ -96,85 +96,128 @@ export default function crear(ctx) {
     escena.add(m); return m;
   });
 
-  // posiciones clave
-  const HIPO_INICIO = -9, HIPO_SENTADO = 0.4;
+  // ---------- línea de tiempo (todo sale de los tiempos reales de la voz) ----------
+  const HIPO_INICIO = -9, HIPO_LLEGA = -3.4, HIPO_SENTADO = -1.0;
   const ESTAR = new THREE.Vector3(0, 0, 0.2);
+  const ATERRIZA = new THREE.Vector3(-2.7, 0.06, 1.2); // delante de la cara del hipo
+  const S = T.sienta, dS = S.fin - S.inicio;
+  const tLlega = S.inicio + 0.15 * dS;            // llega al lado del personaje
+  const tGira = S.inicio + 0.45 * dS;             // termina de darse la vuelta
+  const tRetro = S.inicio + 0.75 * dS;            // termina de echarse para atrás
+  const golpe = Math.min(S.fin + 0.15, T.zoo.fin - 0.2); // termina de sentarse
+  const tAplasta = (tRetro + golpe) / 2;
+  const tArepaVuela = tRetro, tArepaCae = golpe + 0.25;
+  const C = T.cierre.inicio;
+  const tGiraCabeza = C + 0.6, tTraga = C + 1.4;
+  const corteRemate = T.remate.inicio + 0.55 * (T.remate.fin - T.remate.inicio);
+  const bocaHipo = new THREE.Object3D(); bocaHipo.position.set(1.05, -0.3, 0); cabezaHipo.add(bocaHipo);
+  const tmpV = new THREE.Vector3();
 
   function actualizar(t) {
-    const S = T.sienta;
-    const llegada = S.inicio + (S.fin - S.inicio) * 0.55;  // hipo encima del personaje
-    const golpe = S.inicio + (S.fin - S.inicio) * 0.78;    // termina de sentarse
-
-    // --- hipopótamo: camina desde la laguna y se sienta ---
-    const kCamina = limitar((t - T.hipo.inicio) / (llegada - T.hipo.inicio));
-    const x = t < T.hipo.inicio ? HIPO_INICIO : lerp(HIPO_INICIO, HIPO_SENTADO, kCamina);
+    // --- hipopótamo: camina, se da la vuelta, retrocede y se sienta de espaldas ---
+    let x = HIPO_INICIO;
+    if (t >= T.hipo.inicio) x = lerp(HIPO_INICIO, HIPO_LLEGA, limitar((t - T.hipo.inicio) / (tLlega - T.hipo.inicio)));
+    if (t >= tGira) x = lerp(HIPO_LLEGA, HIPO_SENTADO, tramo(t, tGira, tRetro));
     hipo.position.set(x, 0, 0);
-    const caminando = t >= T.hipo.inicio && t < llegada;
+    hipo.rotation.y = Math.PI * tramo(t, tLlega, tGira);
+    const caminando = t >= T.hipo.inicio && t < tRetro;
     const fase = t * 7;
     patas.forEach((p, i) => p.rotation.z = caminando ? Math.sin(fase + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * 0.35 : 0);
     cuerpo.position.y = caminando ? Math.abs(Math.sin(fase)) * 0.06 : 0;
-    const kSienta = tramo(t, llegada, golpe);
+    const kSienta = tramo(t, tRetro, golpe);
     cuerpoHipo.rotation.z = 0.42 * kSienta;          // levanta la cabeza, baja la cola
     cuerpoHipo.position.y = -0.55 * kSienta;
-    patas.forEach((p, i) => { if (i > 1) p.rotation.z += -1.2 * kSienta; else p.rotation.z += -0.4 * kSienta; });
-    // aplastado: pequeño rebote del cuerpo al caer
+    patas.forEach((p, i) => { p.rotation.z += (i > 1 ? -1.2 : -0.4) * kSienta; });
     const rebote = t > golpe ? Math.exp(-(t - golpe) * 6) * Math.sin((t - golpe) * 28) * 0.06 : 0;
     panza.scale.set(1.65 + rebote, 0.95 - rebote, 1.0 + rebote);
-    // cabeza: mira hacia la cámara en el cierre
-    cabezaHipo.rotation.y = lerp(0, -0.9, tramo(t, T.cierre.inicio + 0.2, T.cierre.inicio + 0.8));
+    // cierre: mira a la cámara, abre la boca, se traga la arepa y mastica feliz
+    cabezaHipo.rotation.y = lerp(0, 0.8, tramo(t, C + 0.1, tGiraCabeza));
     cabezaHipo.rotation.z = -0.35 * kSienta + Math.sin(t * 2.2) * 0.03;
+    const abre = tramo(t, tGiraCabeza, tTraga - 0.15) * (1 - tramo(t, tTraga, tTraga + 0.12));
+    const mastica = t > tTraga && t < tTraga + 1.2 ? Math.abs(Math.sin((t - tTraga) * 14)) * 0.18 : 0;
+    hocico.scale.set(0.95, 0.72 + 0.25 * abre - mastica, 1.05);
     orejas.forEach((o, i) => o.rotation.x = Math.sin(t * 9 + i) * 0.4);
-    const parpadeo = (t % 2.7) < 0.12;
+    const parpadeo = (t % 2.7) < 0.12 || (t > tTraga + 0.3 && t < tTraga + 0.45);
     ojosHipo.forEach(o => o.scale.y = parpadeo ? 0.15 : 1);
 
-    // --- personaje: come feliz, ve al hipo, queda aplastado ---
-    const aplastado = t >= llegada + (golpe - llegada) * 0.5;
-    if (!aplastado) {
-      yo.grupo.position.copy(ESTAR);
+    // --- personaje: come feliz, ve al hipo, queda aplastado (solo se ven los zapatos) ---
+    if (t < tAplasta) {
       yo.grupo.rotation.set(0, 0, 0);
       yo.grupo.scale.set(1, 1, 1);
+      yo.caminar(0, 0);
+      yo.grupo.position.copy(ESTAR);
       const mordisco = Math.max(0, Math.sin(t * 5.2)) ** 3;
-      const asustado = tramo(t, T.sienta.inicio, T.sienta.inicio + 0.3);
+      const asustado = tramo(t, S.inicio, S.inicio + 0.3);
       yo.comer(lerp(mordisco, 0.15, asustado));
       yo.cabeza.rotation.y = lerp(Math.sin(t * 1.3) * 0.15, -0.9, Math.max(asustado, tramo(t, T.hipo.fin - 0.4, T.hipo.fin)));
-      yo.cabeza.rotation.x = lerp(yo.cabeza.rotation.x, -0.35, asustado);
-      yo.caminar(0, 0);
+      yo.cabeza.rotation.x = lerp(yo.cabeza.rotation.x, -0.45, tramo(t, tGira, tRetro));
       yo.boca.scale.set(1, lerp(1, -1.2, asustado), 1); // sonrisa → boca de susto
     } else {
-      // acostado boca arriba bajo el hipo, solo se ven los zapatos
+      // pataleo de los pies en el segundo plano del remate
+      const pataleo = t > corteRemate && t < T.remate.fin ? 0.35 * (0.5 + 0.5 * Math.sin(t * 3)) : 0;
+      yo.caminar(t * 26, pataleo);
       yo.grupo.position.set(0, 0.12, 1.05);
       yo.grupo.rotation.set(-Math.PI / 2, 0, 0);
       yo.grupo.scale.set(1, 1, 0.5);
     }
     yo.parpadear((t % 3.1) < 0.1);
 
-    // --- arepa: en la mano, sale volando, cae mordida al suelo ---
-    const kVuela = tramo(t, llegada, golpe + 0.25);
-    arepaMano.visible = kVuela <= 0;
-    arepaSuelta.visible = kVuela > 0;
-    if (kVuela > 0) {
-      const desde = new THREE.Vector3(0.35, 1.8, 0.6), hasta = new THREE.Vector3(0.9, 0.06, 2.1);
-      arepaSuelta.position.lerpVectors(desde, hasta, kVuela);
+    // --- arepa: en la mano → sale volando → cae mordida → el hipo se la come ---
+    const kVuela = limitar((t - tArepaVuela) / (tArepaCae - tArepaVuela));
+    arepaMano.visible = t < tArepaVuela;
+    arepaSuelta.visible = t >= tArepaVuela && t < tTraga;
+    if (t >= tArepaVuela && t < tGiraCabeza) {
+      const desde = new THREE.Vector3(0.35, 1.8, 0.6);
+      arepaSuelta.position.lerpVectors(desde, ATERRIZA, kVuela);
       arepaSuelta.position.y += Math.sin(kVuela * Math.PI) * 1.2;
-      arepaSuelta.rotation.set(lerp(Math.PI / 2, 0, kVuela) + kVuela * Math.PI * 4, 0.6, 0);
-      if (kVuela >= 1) arepaSuelta.rotation.set(0, 0.6, 0);
+      arepaSuelta.rotation.set(kVuela < 1 ? lerp(Math.PI / 2, 0, kVuela) + kVuela * Math.PI * 4 : 0, 0.6, 0);
+      arepaSuelta.scale.setScalar(1);
+    } else if (t >= tGiraCabeza && t < tTraga) {
+      // vuela del suelo a la boca del hipo
+      const k = tramo(t, tGiraCabeza + 0.15, tTraga);
+      bocaHipo.getWorldPosition(tmpV);
+      arepaSuelta.position.lerpVectors(ATERRIZA, tmpV, k);
+      arepaSuelta.position.y += Math.sin(k * Math.PI) * 0.9;
+      arepaSuelta.rotation.set(k * Math.PI * 3, 0.6, 0);
+      arepaSuelta.scale.setScalar(1 - 0.4 * k);
     }
 
     // --- polvo al caer ---
     const kPolvo = limitar((t - golpe + 0.05) / 0.9);
     polvo.forEach((p, i) => {
       const r = 1.6 + kPolvo * 2.2;
-      p.position.set(HIPO_SENTADO - 0.6 + p.userData.dir.x * r, 0.25 + kPolvo * 0.5 + (i % 3) * 0.1, p.userData.dir.z * r * 0.8);
+      p.position.set(HIPO_SENTADO + 0.6 + p.userData.dir.x * r, 0.25 + kPolvo * 0.5 + (i % 3) * 0.1, p.userData.dir.z * r * 0.8);
       p.scale.setScalar(0.8 + kPolvo * 1.8);
       p.material.opacity = t > golpe - 0.05 ? 0.75 * (1 - kPolvo) : 0;
     });
-    ctx.golpe = golpe;
+  }
+
+  // ---------- sonido ----------
+  function sonidos() {
+    const ev = [];
+    for (let s = T.hipo.inicio + 0.1; s < tLlega; s += 0.45) ev.push({ t: s, tipo: 'paso', vol: 0.55 });
+    for (let s = tGira; s < tRetro; s += 0.3) ev.push({ t: s, tipo: 'paso', vol: 0.45 });
+    ev.push({ t: tAplasta, tipo: 'plop', vol: 0.7 });
+    ev.push({ t: tArepaVuela, tipo: 'silbido', vol: 0.5 });
+    ev.push({ t: golpe - 0.03, tipo: 'golpe', vol: 1.0 });
+    ev.push({ t: tArepaCae, tipo: 'plop', vol: 0.35 });
+    ev.push({ t: corteRemate, tipo: 'whoosh', vol: 0.25 });
+    ev.push({ t: tTraga - 0.05, tipo: 'mordisco', vol: 0.9 });
+    ev.push({ t: tTraga + 0.5, tipo: 'trago', vol: 0.8 });
+    return ev;
+  }
+  function musica() {
+    // la tensión se corta en seco justo cuando termina "zoológico…" (antes de la pausa dramática)
+    const antes = ctx.job.palabras.filter(p => p.fin <= T.remate.inicio + 0.01);
+    const corte = antes.length ? antes[antes.length - 1].fin + 0.05 : T.remate.inicio;
+    return [{ tipo: 'suspenso', desde: 0, hasta: corte }, { tipo: 'final', desde: tTraga + 0.2 }];
   }
 
   // ---------- cámaras (una función por plano) ----------
   const mirar = (px, py, pz, lx, ly, lz) => { camara.position.set(px, py, pz); camara.lookAt(lx, ly, lz); };
+  const lente = f => { if (camara.fov !== f) { camara.fov = f; camara.updateProjectionMatrix(); } };
   const sacudir = (t) => {
-    const d = t - (ctx.golpe ?? 1e9);
+    const d = t - golpe;
     if (d > 0 && d < 0.6) {
       const f = Math.exp(-d * 7) * 0.12;
       camara.position.x += Math.sin(d * 70) * f; camara.position.y += Math.cos(d * 63) * f;
@@ -184,38 +227,44 @@ export default function crear(ctx) {
   const planos = {
     intro(l, dur) {
       const k = suave(l / dur);
-      camara.fov = 36; camara.updateProjectionMatrix();
+      lente(36);
       mirar(lerp(1.3, 0.8, k), lerp(2.25, 2.1, k), lerp(3.6, 2.7, k), 0.1, 1.75, 0.2);
     },
-    hipo(l, dur) {
-      camara.fov = 42; camara.updateProjectionMatrix();
+    hipo(l) {
+      lente(42);
       const hx = hipo.position.x;
       mirar(hx + 5.6 - l * 0.3, 1.9, 6.4, hx + 0.6, 1.5, 0);
     },
     sienta(l, dur, t) {
-      camara.fov = 44; camara.updateProjectionMatrix();
+      lente(44);
       const k = suave(l / dur);
       const cx = Math.min(-0.2, (hipo.position.x + 0.6) / 2);
       mirar(cx + 1.2, lerp(2.4, 2.8, k), lerp(9.6, 10.2, k), cx, 1.3, 0);
       sacudir(t);
     },
     zoo(l, dur, t) {
-      camara.fov = 42; camara.updateProjectionMatrix();
+      lente(42);
       const k = suave(l / dur);
-      mirar(lerp(5.0, 4.4, k), lerp(3.0, 2.8, k), lerp(11.5, 10.8, k), 1.3, 1.7, -1.0);
+      mirar(lerp(4.4, 3.8, k), lerp(3.0, 2.8, k), lerp(11.5, 10.8, k), 0.4, 1.6, -1.0);
       sacudir(t);
     },
-    remate(l, dur) {
-      camara.fov = 38; camara.updateProjectionMatrix();
-      const k = suave(l / dur);
-      mirar(lerp(-2.2, -1.8, k), 0.75, lerp(5.8, 5.3, k), 0.5, 0.5, 1.5);
+    remate(l, dur, t) {
+      if (t < corteRemate) {          // A: la arepa mordida en el suelo, acercándose lento
+        lente(34);
+        const k = suave(l / (corteRemate - T.remate.inicio));
+        mirar(lerp(-4.8, -4.2, k), lerp(1.0, 0.75, k), lerp(3.1, 2.6, k), -2.5, 0.5, 0.8);
+      } else {                        // B: los zapatos asomándose debajo del hipo
+        lente(36);
+        const k = suave((t - corteRemate) / (T.remate.fin - corteRemate));
+        mirar(lerp(1.7, 1.45, k), 0.45, lerp(2.7, 2.45, k), 0, 0.22, 0.95);
+      }
     },
     cierre(l, dur) {
-      camara.fov = 40; camara.updateProjectionMatrix();
+      lente(40);
       const k = suave(l / dur);
-      mirar(lerp(5.0, 4.4, k), 2.4, lerp(6.0, 5.4, k), 0.9, 1.6, 0.2);
+      mirar(lerp(-5.0, -4.5, k), lerp(2.2, 2.0, k), lerp(5.6, 4.9, k), -2.4, 1.3, 0.6);
     },
   };
 
-  return { actualizar, planos };
+  return { actualizar, planos, sonidos, musica };
 }

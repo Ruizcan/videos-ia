@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 
 from pipeline import guion as G
+from pipeline import audio as audio_mod
 from pipeline import render, tiempos, voz
 
 RAIZ = Path(__file__).resolve().parent
@@ -49,18 +50,18 @@ def main():
     print(f"▶ {g['id']}")
     audio = None
     if a.sin_voz:
-        print("1/3 Tiempos estimados (sin voz)")
+        print("1/4 Tiempos estimados (sin voz)")
         palabras = tiempos.estimar(palabras)
         duracion = palabras[-1]["fin"] + g.get("cola", 1.0)
     else:
         audio = carpeta / "voz.wav"
         if a.rehacer_voz or not audio.exists():
-            print("1/3 Generando voz con Gemini")
+            print("1/4 Generando voz con Gemini")
             cfg_voz = {**config.get("voces", {}).get(g.get("tipo", ""), {}), **g.get("voz", {})}
             voz.generar(G.texto_para_voz(g["texto"]), cfg_voz, audio)
         else:
-            print("1/3 Voz ya existe (usa --rehacer-voz para cambiarla)")
-        print("2/3 Sacando tiempos de cada palabra")
+            print("1/4 Voz ya existe (usa --rehacer-voz para cambiarla)")
+        print("2/4 Sacando tiempos de cada palabra")
         palabras = tiempos.con_whisper(audio, palabras, a.whisper)
         duracion = max(voz.duracion_wav(audio), palabras[-1]["fin"]) + g.get("cola", 1.0)
 
@@ -76,10 +77,19 @@ def main():
     ruta_job = carpeta / "job.json"
     ruta_job.write_text(json.dumps(job, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    print("3/3 Renderizando video")
+    print("3/4 Renderizando video")
     fps, escala = (15, 1) if a.rapido else (config.get("fps", 30), 2)
     mp4 = carpeta / f"{g['id']}{'_rapido' if a.rapido else ''}.mp4"
-    render.grabar(ruta_job, duracion, mp4, audio=audio, fps=fps, escala=escala)
+    mudo = carpeta / "video_mudo.mp4"
+    eventos, musica = render.grabar(ruta_job, duracion, mudo, fps=fps, escala=escala)
+
+    print("4/4 Mezclando voz, música y efectos")
+    mezcla = carpeta / "mezcla.wav"
+    sonido = config.get("sonido", {})
+    audio_mod.mezclar(duracion, eventos, musica, mezcla, voz=audio, tipo=g.get("tipo", "comico"),
+                      vol_musica=sonido.get("musica", 0.22), vol_efectos=sonido.get("efectos", 0.7))
+    render.unir(mudo, mezcla, mp4)
+    mudo.unlink(missing_ok=True)
     print(f"✔ Listo: {mp4}")
 
 
