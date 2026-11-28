@@ -1,0 +1,46 @@
+{
+  "id": "bus_helado",
+  "tipo": "comico",
+  "escena": "dato_absurdo",
+  "cola": 2.6,
+  "parametros": {
+    "lugar": "playa",
+    "cartel": "PLAYA",
+    "objeto": "helado",
+    "amenaza": "bus",
+    "impacto": "atropella"
+  },
+  "texto": "[mysterious, lowering voice] ¿Sabías que si te estás comiendo un *helado* en vacaciones... [building suspense] y un *bus escolar* de *doce mil kilos* [more intense] te pasa por encima... [very dramatic] en plena *playa*... [dramatic pause] [deadpan, slow and serious] lo más probable es que *se te caiga el helado*? [chuckles] [warm, relaxed] Sígueme para más datos.",
+  "planos": [
+    {
+      "plano": "intro",
+      "desde": "¿Sabías",
+      "etiqueta": "Helado",
+      "ancla": "cosa"
+    },
+    {
+      "plano": "amenaza",
+      "desde": "bus",
+      "etiqueta": "12.000 kg",
+      "ancla": "amenaza"
+    },
+    {
+      "plano": "impacto",
+      "desde": "pasa",
+      "etiqueta": "Tú",
+      "ancla": "tu"
+    },
+    {
+      "plano": "lugar",
+      "desde": "playa"
+    },
+    {
+      "plano": "remate",
+      "desde": "lo"
+    },
+    {
+      "plano": "cierre",
+      "desde": "Sígueme"
+    }
+  ]
+}

@@ -13,6 +13,14 @@ Guion → voz con IA (Gemini) → subtítulos palabra por palabra → animación
 3. Copia el archivo `.env.example` y renómbralo como `.env`. Ábrelo y pega tu API key de Google AI Studio (https://aistudio.google.com → **Get API key**).
 4. En `config.json` cambia `"marca"` por el nombre de la cuenta donde vas a publicar.
 
+## Publicar mucho (lo recomendado)
+
+```
+python generar_guiones.py 10
+python hacer_lote.py
+```
+El primero le pide a Gemini 10 guiones de "dato absurdo", los revisa y los guarda en `guiones/`. El segundo hace todos los videos pendientes y los deja en `salida/listos/`, listos para subir.
+
 ## Hacer un video
 
 ```

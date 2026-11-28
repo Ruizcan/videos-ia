@@ -1,0 +1,46 @@
+{
+  "id": "ballena_empanada",
+  "tipo": "comico",
+  "escena": "dato_absurdo",
+  "cola": 2.6,
+  "parametros": {
+    "lugar": "zoologico",
+    "cartel": "ZOOLÓGICO",
+    "objeto": "empanada",
+    "amenaza": "ballena",
+    "impacto": "cae"
+  },
+  "texto": "[mysterious, lowering voice] ¿Sabías que si te estás comiendo una *empanada*... [building suspense] y una *ballena* de *cuarenta mil kilos* [more intense] te cae del cielo... [very dramatic] en pleno *zoológico*... [dramatic pause] [deadpan, slow and serious] lo más probable es que *no te dé tiempo de echarle ají*? [chuckles] [warm, relaxed] Sígueme para más datos.",
+  "planos": [
+    {
+      "plano": "intro",
+      "desde": "¿Sabías",
+      "etiqueta": "Empanada",
+      "ancla": "cosa"
+    },
+    {
+      "plano": "amenaza",
+      "desde": "ballena",
+      "etiqueta": "40.000 kg",
+      "ancla": "amenaza"
+    },
+    {
+      "plano": "impacto",
+      "desde": "cae",
+      "etiqueta": "Tú",
+      "ancla": "tu"
+    },
+    {
+      "plano": "lugar",
+      "desde": "zoológico"
+    },
+    {
+      "plano": "remate",
+      "desde": "lo"
+    },
+    {
+      "plano": "cierre",
+      "desde": "Sígueme"
+    }
+  ]
+}

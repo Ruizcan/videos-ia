@@ -29,7 +29,7 @@ guiones/<id>.json  →  hacer_video.py
   - `ctx` = `{ THREE, escena, camara, renderer, kit, job, T, anclas, duracion }`.
   - `T.<plano>.inicio / .fin` son los segundos reales de cada plano (dependen de la voz). Las animaciones se sincronizan con ellos, nunca con segundos fijos.
   - `anclas.<nombre> = Object3D` permite poner una píldora encima de ese objeto (`userData.alturaEtiqueta` es el desfase vertical).
-  - Opcional: `sonidos()` devuelve `[{t, tipo, vol}]` con tipo `pop | whoosh | paso | golpe | plop | silbido | mordisco | trago`, y `musica()` devuelve `[{tipo:'suspenso', desde, hasta}, {tipo:'final', desde}]`. El motor ya pone solo un "whoosh" en cada corte y un "pop" en cada píldora.
+  - Opcional: `sonidos()` devuelve `[{t, tipo, vol}]` con tipo `pop | whoosh | paso | golpe | plop | silbido | mordisco | trago | caida | claxon | frenazo | motor | boing`, y `musica()` devuelve `[{tipo:'suspenso', desde, hasta}, {tipo:'final', desde}]`. El motor ya pone solo un "whoosh" en cada corte y un "pop" en cada píldora.
   - Un plano se puede partir en sub-planos dentro de su función de cámara (ver `remate` en arepa_hipopotamo.js).
   - Todo tiene que ser **determinista** según `t`: nada de `Math.random()` sin semilla, `Date.now()` ni requestAnimationFrame dentro de la escena.
 
@@ -71,12 +71,36 @@ python hacer_video.py guiones/<id>.json --rehacer-voz         # cambiar la voz
 ```
 Vista previa en vivo: corre `python -m http.server 8000` en la raíz y abre `http://localhost:8000/motor/index.html?job=../salida/<id>/job.json&play=1`.
 
-## Para hacer un video nuevo
+## Para hacer un video nuevo (cómico): NO hay que programar
 
-1. Escribe el guion en `guiones/<id>.json`. Para los cómicos, sigue la estructura del dato absurdo.
-2. Reutiliza una escena si sirve. Si no, crea `escenas/<id>.js` copiando la estructura de `arepa_hipopotamo.js`: decorado, personajes, `actualizar(t)` y una función de cámara por plano.
-3. Prueba con `--sin-voz --rapido`, revisa los cuadros (por ejemplo, saca una grilla con ffmpeg) y ajusta las cámaras. Los errores más comunes son objetos que tapan la cámara y etiquetas que quedan fuera del cuadro.
-4. Haz el video final con voz.
+La escena genérica `escenas/dato_absurdo.js` arma cualquier video cómico a partir de `"parametros"` en el guion:
+
+| parámetro | opciones |
+|---|---|
+| `lugar` | `zoologico`, `calle`, `playa`, `sala` (+ `cartel`: texto del letrero, máx. 14 letras) |
+| `objeto` (lo que TÚ tiene en la mano) | `arepa`, `empanada`, `pizza`, `helado`, `celular`, `cafe`, `perro_caliente` |
+| `amenaza` → `impacto` | `hipopotamo`, `elefante`, `vaca` → `sienta` o `cae` · `ballena`, `piano`, `yunque` → `cae` · `carro`, `bus` → `atropella` |
+
+- Planos fijos, en este orden: `intro` (¿Sabías), `amenaza` (nombre de la amenaza), `impacto` (sienta/cae/pasa), `lugar`, `remate` (desde "lo"), `cierre` (Sígueme). Anclas: `tu`, `cosa`, `amenaza`.
+- Gags automáticos: los animales se comen el objeto al final; con los objetos que caen sale una manito con el pulgar arriba; con los vehículos, TÚ se despega del piso plano como un cartón.
+- Ejemplos: `guiones/piano_celular.json`, `elefante_cafe.json`, `bus_helado.json`, `ballena_empanada.json`.
+- Antes de renderizar: `python -m pipeline.validar guiones/<id>.json`.
+
+### Flujo para publicar mucho
+
+```
+python generar_guiones.py 10 [--tema "..."]   # Gemini escribe 10 guiones; se validan solos; no repite combinaciones
+python hacer_lote.py                           # hace todos los pendientes → salida/listos/
+```
+Si Audi te pide guiones a ti (Claude Code), escríbelos tú siguiendo la misma fórmula y valídalos con `pipeline.validar`. La fórmula: objeto cotidiano → amenaza gigante con peso exagerado → lugar → remate ridículamente pequeño relacionado con el objeto ("lo más probable es que no te termines la arepa").
+
+### Agregar piezas nuevas al catálogo
+
+Se hacen en `motor/catalogo.js` (AMENAZAS + IMPACTOS_VALIDOS, COSAS, LUGARES) y hay que reflejarlas en `pipeline/catalogo.py`. Las amenazas miran hacia +X y exponen la interfaz descrita arriba del archivo (`pivote` en la cola, `panza`, `patas`, `ruedas`, `cabeza`, `hocico`, `ojos`, `boca`, `ancla`, `L/H/W`). Los lugares dejan libre x ∈ [-14, 9], z ∈ [-2.6, 3].
+
+### Escenas a mano
+
+Para algo que no encaje en la fórmula, crea `escenas/<id>.js` (ver `arepa_hipopotamo.js`). Prueba con `--sin-voz --rapido`, revisa los cuadros con una grilla de ffmpeg y ajusta las cámaras. Los errores más comunes son objetos que tapan la cámara y etiquetas fuera de cuadro.
 
 ## Retención (lo más importante: la meta es crecer la cuenta rápido)
 
@@ -102,4 +126,4 @@ El motor aplica esto a TODOS los videos (`config.json → retencion`; el guion p
 ## Pendiente
 
 - Plantilla explicativa de 1 minuto en CGI (varias escenas, macro, desenfoque de fondo y contador de datos).
-- Hacer varios videos seguidos desde una lista de guiones.
+- Más piezas en el catálogo (más animales, objetos y lugares) y más tipos de impacto.

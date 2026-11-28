@@ -1,0 +1,46 @@
+{
+  "id": "piano_celular",
+  "tipo": "comico",
+  "escena": "dato_absurdo",
+  "cola": 2.6,
+  "parametros": {
+    "lugar": "calle",
+    "cartel": "CALLE 72",
+    "objeto": "celular",
+    "amenaza": "piano",
+    "impacto": "cae"
+  },
+  "texto": "[mysterious, lowering voice] ¿Sabías que si vas caminando mirando el *celular*... [building suspense] y un *piano* de *quinientos kilos* [more intense] te cae encima desde un décimo piso... [very dramatic] en plena *calle setenta y dos*... [dramatic pause] [deadpan, slow and serious] lo más probable es que *no alcances a contestar el mensaje*? [chuckles] [warm, relaxed] Sígueme para más datos.",
+  "planos": [
+    {
+      "plano": "intro",
+      "desde": "¿Sabías",
+      "etiqueta": "Celular",
+      "ancla": "cosa"
+    },
+    {
+      "plano": "amenaza",
+      "desde": "piano",
+      "etiqueta": "500 kg",
+      "ancla": "amenaza"
+    },
+    {
+      "plano": "impacto",
+      "desde": "cae",
+      "etiqueta": "Tú",
+      "ancla": "tu"
+    },
+    {
+      "plano": "lugar",
+      "desde": "calle"
+    },
+    {
+      "plano": "remate",
+      "desde": "lo"
+    },
+    {
+      "plano": "cierre",
+      "desde": "Sígueme"
+    }
+  ]
+}

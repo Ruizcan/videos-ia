@@ -5,7 +5,8 @@ Si quieres usar tu propia música, pon un archivo en audio/musica/<tipo>.mp3 (o 
 audio/musica/comico.mp3, y se usa en lugar de la música sintetizada (en bucle y bajando cuando habla la voz).
 
 La escena y el motor deciden CUÁNDO suena cada cosa (window.SONIDOS y window.MUSICA):
-  efectos:  {"t": 3.2, "tipo": "pop" | "whoosh" | "paso" | "golpe" | "plop" | "silbido" | "mordisco" | "trago", "vol": 0.8}
+  efectos:  {"t": 3.2, "tipo": "pop" | "whoosh" | "paso" | "golpe" | "plop" | "silbido" | "mordisco" | "trago"
+                      | "caida" | "claxon" | "frenazo" | "motor" | "boing", "vol": 0.8}
   música:   {"tipo": "suspenso", "desde": 0, "hasta": 12.4}   {"tipo": "final", "desde": 16.0}
 """
 import subprocess
@@ -98,9 +99,46 @@ def _trago():
     return _barrido(180, 420, 0.16) * _env(0.16, 0.01, 0.06) * 0.8
 
 
+def _caida():
+    """Silbido de algo cayendo del cielo (baja de tono)."""
+    d = 1.6
+    return _barrido(1500, 320, d) * np.minimum(1, _t(d) / 0.3) * 0.45
+
+
+def _claxon():
+    d = 0.5
+    t = _t(d)
+    onda = np.sign(np.sin(2 * np.pi * 415 * t)) * 0.5 + np.sign(np.sin(2 * np.pi * 523 * t)) * 0.5
+    return _pasabajos(onda, 2200) * np.minimum(1, t / 0.01) * np.minimum(1, (d - t) / 0.05) * 0.5
+
+
+def _frenazo():
+    d = 0.9
+    t = _t(d)
+    chirrido = np.sin(2 * np.pi * (2400 + 300 * np.sin(2 * np.pi * 13 * t)) * t) * 0.3
+    return (chirrido + _pasabajos(_ruido(d, 6), 4000) * 0.4) * np.exp(-t / 0.5)
+
+
+def _motor():
+    d = 1.8
+    t = _t(d)
+    f = 45 + 35 * (t / d)
+    fase = 2 * np.pi * np.cumsum(f) / SR
+    onda = np.sign(np.sin(fase)) * 0.4 + np.sin(fase * 2) * 0.3
+    return _pasabajos(onda, 500) * np.minimum(1, t / 0.2) * np.minimum(1, (d - t) / 0.3) * 1.5
+
+
+def _boing():
+    d = 0.6
+    t = _t(d)
+    f = 180 + 120 * np.sin(2 * np.pi * 9 * t) * np.exp(-t / 0.25)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.25) * 0.8
+
+
 EFECTOS = {
     "pop": _pop, "whoosh": _whoosh, "paso": _paso, "golpe": _golpe, "plop": _plop,
     "silbido": _silbido, "mordisco": _mordisco, "trago": _trago,
+    "caida": _caida, "claxon": _claxon, "frenazo": _frenazo, "motor": _motor, "boing": _boing,
 }
 
 

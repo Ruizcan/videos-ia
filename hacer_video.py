@@ -76,6 +76,7 @@ def main():
         "color_clave": g.get("color_clave", config.get("color_clave", "#ffd23f")),
         "palabras": palabras,
         "planos": planos,
+        "parametros": g.get("parametros", {}),
         # retención (config.json → retencion; el guion puede cambiar cualquiera)
         "gancho": gancho,
         "corte_max": g.get("corte_max", ret.get("corte_max", 1.6)),

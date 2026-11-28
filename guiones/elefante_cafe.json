@@ -1,0 +1,46 @@
+{
+  "id": "elefante_cafe",
+  "tipo": "comico",
+  "escena": "dato_absurdo",
+  "cola": 2.6,
+  "parametros": {
+    "lugar": "sala",
+    "cartel": "HOGAR",
+    "objeto": "cafe",
+    "amenaza": "elefante",
+    "impacto": "sienta"
+  },
+  "texto": "[mysterious, lowering voice] ¿Sabías que si te estás tomando un *tinto* tranquilo... [building suspense] y un *elefante* de *seis mil kilos* [more intense] se te sienta encima... [very dramatic] en la *sala de tu casa*... [dramatic pause] [deadpan, slow and serious] lo más probable es que *se te enfríe el tinto*? [chuckles] [warm, relaxed] Sígueme para más datos.",
+  "planos": [
+    {
+      "plano": "intro",
+      "desde": "¿Sabías",
+      "etiqueta": "Tinto",
+      "ancla": "cosa"
+    },
+    {
+      "plano": "amenaza",
+      "desde": "elefante",
+      "etiqueta": "6.000 kg",
+      "ancla": "amenaza"
+    },
+    {
+      "plano": "impacto",
+      "desde": "sienta",
+      "etiqueta": "Tú",
+      "ancla": "tu"
+    },
+    {
+      "plano": "lugar",
+      "desde": "sala"
+    },
+    {
+      "plano": "remate",
+      "desde": "lo"
+    },
+    {
+      "plano": "cierre",
+      "desde": "Sígueme"
+    }
+  ]
+}
