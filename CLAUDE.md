@@ -37,7 +37,7 @@ guiones/<id>.json  →  hacer_video.py
   "tipo": "comico",
   "escena": "arepa_hipopotamo",
   "texto": "… un *hipopótamo* de *tres mil kilos* …",
-  "voz": { "voz": "Charon", "estilo": "opcional, reemplaza al de config.json" },
+  "voz": { "voz": "Puck", "notas": "opcional: reemplaza lo de config.json → voces → <tipo>" },
   "planos": [
     { "plano": "intro", "desde": "¿Sabías", "etiqueta": "Arepa con queso", "ancla": "arepa" },
     { "plano": "hipo",  "desde": "hipopótamo", "etiqueta": "3.000 kg", "ancla": "hipo" }
@@ -45,9 +45,17 @@ guiones/<id>.json  →  hacer_video.py
 }
 ```
 - `*palabras*` = resaltadas en los subtítulos (pueden ser varias seguidas).
+- `[etiquetas]` = indicaciones de actuación para la voz, en inglés porque así funcionan mejor: `[mysterious, lowering voice]`, `[building suspense]`, `[dramatic pause]`, `[deadpan]`, `[chuckles]`, `[whispers]`, `[excited]`. No salen en los subtítulos. Usa varias en cada guion: sin ellas la voz suena plana.
 - Cada plano empieza en la palabra `desde`, que se busca en orden y sin importar tildes ni puntuación. El primero siempre empieza en 0.
 - `etiqueta` es opcional y pone una píldora. Si tiene `ancla`, la píldora sigue a ese objeto 3D. Si no, sale grande en el centro.
 - Los números se escriben en letras en el `texto` ("tres mil") para que la voz los lea bien. En la etiqueta van en cifras ("3.000 kg").
+
+## Voz (muy importante: a Audi no le gustó la voz plana)
+
+- `config.json → voces → comico | explicativo` define la voz por tipo de video, con la estructura de la guía oficial de Gemini TTS: `perfil` (quién habla), `escena` (dónde y qué pasa) y `notas` (notas de director: emoción, ritmo, qué golpear). El guion puede sobrescribir cualquiera de esas claves en `"voz"`.
+- Modelos: `gemini-3.8-flash-tts` primero, con respaldo en 3.1 y 2.5 (ver `pipeline/voz.py`).
+- `python probar_voces.py guiones/<id>.json Fenrir Puck Algenib` genera el mismo guion con varias voces en `salida/<id>/muestras/` para escoger de oído.
+- Evita "Charon": es la voz informativa y suena plana.
 
 ## Comandos
 

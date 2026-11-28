@@ -20,6 +20,12 @@ python hacer_video.py guiones/arepa_hipopotamo.json
 ```
 El video queda en `salida/arepa_hipopotamo/`.
 
+Para escoger la voz escuchando varias opciones con tu mismo guion:
+```
+python probar_voces.py guiones/arepa_hipopotamo.json Fenrir Puck Sadachbia Algenib
+```
+Los audios quedan en `salida/arepa_hipopotamo/muestras/`. La que te guste la pones en `config.json` (voces → comico → voz).
+
 Para una prueba rápida, sin gastar la API:
 ```
 python hacer_video.py guiones/arepa_hipopotamo.json --sin-voz --rapido

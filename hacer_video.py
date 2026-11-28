@@ -56,7 +56,7 @@ def main():
         audio = carpeta / "voz.wav"
         if a.rehacer_voz or not audio.exists():
             print("1/3 Generando voz con Gemini")
-            cfg_voz = {**config.get("voz", {}), **g.get("voz", {})}
+            cfg_voz = {**config.get("voces", {}).get(g.get("tipo", ""), {}), **g.get("voz", {})}
             voz.generar(G.texto_para_voz(g["texto"]), cfg_voz, audio)
         else:
             print("1/3 Voz ya existe (usa --rehacer-voz para cambiarla)")

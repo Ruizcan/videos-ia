@@ -1,12 +1,16 @@
 """Lectura del guion y utilidades de texto.
 
-En el texto del guion, las palabras entre *asteriscos* salen resaltadas en los subtítulos.
-Ejemplo: "un *hipopótamo* de tres mil kilos"  o  "*no te termines la arepa*"
+En el texto del guion:
+- *palabras entre asteriscos* salen resaltadas en los subtítulos.
+- [etiquetas entre corchetes] son indicaciones de actuación para la voz ([suspense], [dramatic pause],
+  [chuckles]…). La voz las interpreta y NO salen en los subtítulos.
 """
 import json
 import re
 import unicodedata
 from pathlib import Path
+
+ETIQUETA = re.compile(r"\[[^\]]*\]")
 
 
 def cargar(ruta):
@@ -17,14 +21,18 @@ def cargar(ruta):
 
 
 def texto_para_voz(texto):
-    """Quita los asteriscos para mandarle el texto limpio a la voz."""
+    """Quita los asteriscos (las [etiquetas] se quedan: son para la voz)."""
     return re.sub(r"\s+", " ", texto.replace("*", "")).strip()
 
 
+def texto_sin_etiquetas(texto):
+    return re.sub(r"\s+", " ", ETIQUETA.sub(" ", texto)).strip()
+
+
 def palabras_del_guion(texto):
-    """Devuelve [{texto, clave}] en el orden del guion."""
+    """Devuelve [{texto, clave}] en el orden del guion, sin las [etiquetas]."""
     salida, dentro = [], False
-    for token in texto.split():
+    for token in texto_sin_etiquetas(texto).split():
         empieza = token.startswith("*")
         if empieza:
             dentro = True

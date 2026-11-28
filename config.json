@@ -2,8 +2,18 @@
   "marca": "@frutinovels",
   "color_clave": "#ffd23f",
   "fps": 30,
-  "voz": {
-    "voz": "Charon",
-    "estilo": "Lee como un narrador de documental muy serio, en español latino neutro, con un toque de ironía y una pausa dramática antes del remate"
+  "voces": {
+    "comico": {
+      "voz": "Fenrir",
+      "perfil": "Narrador latinoamericano de documentales de naturaleza, unos 35 años, voz grave y carismática. Habla en español latino neutro. Se toma demasiado en serio datos que son ridículos, y eso es lo que da risa.",
+      "escena": "Estudio de grabación de un canal de curiosidades virales. El narrador le cuenta al público un 'dato científico' completamente absurdo como si fuera el descubrimiento del siglo.",
+      "notas": "Arranca con intriga y misterio, bajando un poco la voz como quien cuenta un secreto. Cada detalle nuevo sube la tensión y la emoción, cada vez más intenso y dramático, como un tráiler de película. Justo antes del remate haz una pausa dramática. El remate se dice totalmente serio, seco y lento, como si fuera obvio (deadpan). El cierre 'Sígueme para más datos' va con una sonrisa en la voz, relajado y con complicidad. Ritmo ágil de TikTok, nada monótono, con mucha variación de tono."
+    },
+    "explicativo": {
+      "voz": "Sadaltager",
+      "perfil": "Divulgador científico joven latinoamericano, curioso y apasionado. Habla en español latino neutro.",
+      "escena": "Graba un video corto para redes explicando por qué pasa algo cotidiano que nadie se pregunta.",
+      "notas": "Gancho inicial con asombro genuino. Explica con claridad y entusiasmo, como contándole un secreto a un amigo. Enfatiza los números y los datos sorprendentes. Ritmo dinámico, con pausas cortas antes de las revelaciones."
+    }
   }
 }

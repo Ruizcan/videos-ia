@@ -2,7 +2,7 @@
   "id": "arepa_hipopotamo",
   "tipo": "comico",
   "escena": "arepa_hipopotamo",
-  "texto": "¿Sabías que si te estás comiendo una *arepa con queso*... y un *hipopótamo* de *tres mil kilos* se te sienta encima... en pleno *zoológico*... lo más probable es que *no te termines la arepa*? Sígueme para más datos.",
+  "texto": "[mysterious, lowering voice] ¿Sabías que si te estás comiendo una *arepa con queso*... [building suspense] y un *hipopótamo* de *tres mil kilos* [more intense] se te sienta encima... [very dramatic] en pleno *zoológico*... [dramatic pause] [deadpan, slow and serious] lo más probable es que *no te termines la arepa*? [chuckles] [warm, relaxed] Sígueme para más datos.",
   "planos": [
     { "plano": "intro", "desde": "¿Sabías", "etiqueta": "Arepa con queso", "ancla": "arepa" },
     { "plano": "hipo", "desde": "hipopótamo", "etiqueta": "3.000 kg", "ancla": "hipo" },
