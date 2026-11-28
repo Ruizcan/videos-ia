@@ -15,5 +15,11 @@
       "escena": "Graba un video corto para redes explicando por qué pasa algo cotidiano que nadie se pregunta.",
       "notas": "Gancho inicial con asombro genuino. Explica con claridad y entusiasmo, como contándole un secreto a un amigo. Enfatiza los números y los datos sorprendentes. Ritmo dinámico, con pausas cortas antes de las revelaciones."
     }
+  },
+  "retencion": {
+    "gancho": 0.9,
+    "corte_max": 1.6,
+    "zoom_clave": true,
+    "bucle": true
   }
 }

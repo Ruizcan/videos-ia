@@ -99,41 +99,120 @@ function actualizarPildoras(t, plano) {
   capaPildoras.appendChild(el);
 }
 
+// ---------- retención: gancho, cortes automáticos, zoom en palabras clave, bucle ----------
+// job.gancho      segundos del clímax que se muestran al inicio (0 = sin gancho)
+// job.corte_max   un plano más largo que esto se parte en sub-planos con otro ángulo
+// job.zoom_clave  empujón de cámara cuando la voz dice una *palabra clave*
+// job.bucle       el final se funde con el primer cuadro para que el video "enganche" al repetirse
+const DESFASE = job.gancho || 0;
+const DUR_HISTORIA = job.duracion;
+const DUR_VIDEO = DUR_HISTORIA + DESFASE;
+const CORTE_MAX = job.corte_max ?? 1.6;
+const SIN_CORTES = new Set(escenaViva.sinCortes || []);
+const CLIMAX = escenaViva.gancho ? escenaViva.gancho() : DUR_HISTORIA * 0.6;
+const inicioClaves = job.palabras.filter((p, i) => p.clave && !(i > 0 && job.palabras[i - 1].clave)).map(p => p.inicio);
+
+// la cámara recuerda a qué mira, para poder variar el ángulo sin que la escena lo sepa
+const objetivo = new THREE.Vector3();
+const lookAtOriginal = camara.lookAt.bind(camara);
+camara.lookAt = (x, y, z) => { if (x.isVector3) objetivo.copy(x); else objetivo.set(x, y, z); lookAtOriginal(objetivo); };
+const EJE_Y = new THREE.Vector3(0, 1, 0);
+
+function variarCamara(k, semilla) {
+  if (k === 0) return;
+  const dir = camara.position.clone().sub(objetivo);
+  const tipo = (k + semilla) % 3;
+  if (tipo === 1) { dir.multiplyScalar(0.76); camara.fov *= 0.94; }                       // acercamiento
+  else if (tipo === 2) { dir.applyAxisAngle(EJE_Y, (k % 2 ? 1 : -1) * 0.28); dir.multiplyScalar(0.9); } // otro lado
+  else { dir.multiplyScalar(0.88); dir.y *= 0.5; }                                       // ángulo bajo
+  camara.position.copy(objetivo).add(dir);
+  camara.position.y = Math.max(0.3, camara.position.y);
+  lookAtOriginal(objetivo);
+}
+
+function empujonClave(t) {
+  let e = 0;
+  for (const s of inicioClaves) {
+    const d = t - s + 0.03;
+    if (d >= 0 && d < 0.6) e = Math.max(e, d < 0.07 ? d / 0.07 : Math.exp(-(d - 0.07) * 6));
+  }
+  return e;
+}
+
 // ---------- reloj ----------
 const barra = document.getElementById('progreso');
-window.ponerTiempo = function (t) {
-  let plano = job.planos[0];
-  for (const p of job.planos) if (t >= p.inicio) plano = p;
+const destello = document.getElementById('destello');
+const imgBucle = document.getElementById('bucle');
+window.ponerTiempo = function (tv) {
+  const enGancho = tv < DESFASE;
+  const t = enGancho ? CLIMAX + tv : tv - DESFASE;   // tiempo de la historia
+  let plano = job.planos[0], idx = 0;
+  job.planos.forEach((p, i) => { if (t >= p.inicio) { plano = p; idx = i; } });
   escenaViva.actualizar(t);
   const fn = escenaViva.planos[plano.plano];
-  if (fn) fn(t - plano.inicio, plano.fin - plano.inicio, t);
+  const local = t - plano.inicio, dur = plano.fin - plano.inicio;
+  if (fn) fn(local, dur, t);
+  const fov0 = camara.fov;
+  // cortes automáticos dentro de planos largos
+  if (!enGancho && CORTE_MAX > 0 && dur > CORTE_MAX * 1.15 && !SIN_CORTES.has(plano.plano)) {
+    const n = Math.round(dur / CORTE_MAX);
+    variarCamara(Math.min(n - 1, Math.floor(local / (dur / n))), idx);
+  }
+  // empujón en palabras clave
+  if (!enGancho && job.zoom_clave !== false) {
+    const e = empujonClave(t);
+    camara.fov *= 1 - 0.13 * e;
+    camara.position.y += Math.sin(t * 90) * 0.015 * e;
+  }
+  camara.updateProjectionMatrix();
   camara.updateMatrixWorld();
+  subs.style.visibility = enGancho ? 'hidden' : 'visible';
   actualizarSubs(t);
-  actualizarPildoras(t, plano);
-  barra.style.width = `${(t / job.duracion) * 100}%`;
+  if (enGancho) capaPildoras.innerHTML = ''; else actualizarPildoras(t, plano);
+  barra.style.width = `${(tv / DUR_VIDEO) * 100}%`;
+  // destello blanco al pasar del gancho a la historia
+  const dd = Math.abs(tv - DESFASE);
+  destello.style.opacity = DESFASE > 0 && dd < 0.1 ? (1 - dd / 0.1) * 0.85 : 0;
+  // fundido al primer cuadro al final (bucle)
+  if (imgBucle.src) {
+    const kb = kit.tramo(tv, DUR_VIDEO - 0.4, DUR_VIDEO - 1 / 30);
+    imgBucle.style.opacity = kb;
+    subs.style.opacity = 1 - kb;
+  }
   renderer.render(escena, camara);
+  camara.fov = fov0; camara.updateProjectionMatrix();
 };
 
-// ---------- sonido: eventos para pipeline/audio.py ----------
+// ---------- sonido: eventos para pipeline/audio.py (en tiempo de VIDEO) ----------
 // Automáticos: "whoosh" en cada corte de plano y "pop" cuando aparece una píldora.
 // La escena puede añadir los suyos con sonidos() y elegir la música con musica().
 {
-  const eventos = [];
+  const historia = [];
   job.planos.forEach((p, i) => {
-    if (i > 0) eventos.push({ t: p.inicio, tipo: 'whoosh', vol: 0.3 });
-    if (p.etiqueta) eventos.push({ t: p.inicio + 0.2, tipo: 'pop', vol: 0.55 });
+    if (i > 0) historia.push({ t: p.inicio, tipo: 'whoosh', vol: 0.3 });
+    if (p.etiqueta) historia.push({ t: p.inicio + 0.2, tipo: 'pop', vol: 0.55 });
   });
-  if (escenaViva.sonidos) eventos.push(...escenaViva.sonidos());
+  if (escenaViva.sonidos) historia.push(...escenaViva.sonidos());
+  const eventos = historia.map(e => ({ ...e, t: e.t + DESFASE }));
+  if (DESFASE > 0) {
+    historia.filter(e => e.t >= CLIMAX - 0.05 && e.t < CLIMAX + DESFASE && e.tipo !== 'whoosh')
+      .forEach(e => eventos.push({ ...e, t: Math.max(0, e.t - CLIMAX) }));
+    eventos.push({ t: DESFASE - 0.05, tipo: 'whoosh', vol: 0.5 });
+  }
   window.SONIDOS = eventos;
-  window.MUSICA = escenaViva.musica ? escenaViva.musica() : [];
+  window.MUSICA = (escenaViva.musica ? escenaViva.musica() : []).map(m => ({
+    ...m, desde: (m.desde ?? 0) + DESFASE, ...(m.hasta !== undefined ? { hasta: m.hasta + DESFASE } : {}),
+  }));
+  window.DESFASE = DESFASE;
 }
 
 await document.fonts.ready;
 window.ponerTiempo(0);
+if (job.bucle !== false) imgBucle.src = renderer.domElement.toDataURL('image/jpeg', 0.92);
 window.LISTO = true;
 
 // Vista previa en el navegador: ?play=1 reproduce en tiempo real
 if (params.get('play')) {
   const t0 = performance.now();
-  (function bucle() { const t = ((performance.now() - t0) / 1000) % job.duracion; window.ponerTiempo(t); requestAnimationFrame(bucle); })();
+  (function bucle() { const t = ((performance.now() - t0) / 1000) % DUR_VIDEO; window.ponerTiempo(t); requestAnimationFrame(bucle); })();
 }

@@ -266,5 +266,10 @@ export default function crear(ctx) {
     },
   };
 
-  return { actualizar, planos, sonidos, musica };
+  // gancho: el video arranca con el hipo cayendo encima (el motor lo muestra antes de "¿Sabías que…")
+  const gancho = () => golpe - 0.5;
+  // "remate" ya tiene su propio corte interno: el motor no debe partirlo
+  const sinCortes = ['remate'];
+
+  return { actualizar, planos, sonidos, musica, gancho, sinCortes };
 }

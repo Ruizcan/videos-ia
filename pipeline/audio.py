@@ -189,13 +189,15 @@ def _sumar(destino, senal, t, vol):
 
 
 def mezclar(duracion, eventos, musica, ruta_salida, voz=None, tipo="comico",
-            vol_musica=0.22, vol_efectos=0.7):
+            vol_musica=0.22, vol_efectos=0.7, desfase_voz=0.0):
     total = int(SR * duracion)
     pista_voz = np.zeros(total, np.float32)
     if voz:
         v = _leer_wav(voz)
         v = v / (np.abs(v).max() + 1e-9) * 0.9
-        pista_voz[: min(total, len(v))] = v[:total]
+        i = int(desfase_voz * SR)
+        n = max(0, min(total - i, len(v)))
+        pista_voz[i:i + n] = v[:n]
 
     pista_efectos = np.zeros(total, np.float32)
     for e in eventos:

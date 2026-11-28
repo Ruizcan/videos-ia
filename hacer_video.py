@@ -66,6 +66,9 @@ def main():
         duracion = max(voz.duracion_wav(audio), palabras[-1]["fin"]) + g.get("cola", 1.0)
 
     planos = tiempos.ubicar_planos(g["planos"], palabras, duracion)
+    ret = config.get("retencion", {})
+    gancho = g.get("gancho", ret.get("gancho", 0.9))
+    gancho = 0.0 if gancho is False else float(gancho)
     job = {
         "escena": g["escena"],
         "duracion": round(duracion, 3),
@@ -73,7 +76,13 @@ def main():
         "color_clave": g.get("color_clave", config.get("color_clave", "#ffd23f")),
         "palabras": palabras,
         "planos": planos,
+        # retención (config.json → retencion; el guion puede cambiar cualquiera)
+        "gancho": gancho,
+        "corte_max": g.get("corte_max", ret.get("corte_max", 1.6)),
+        "zoom_clave": g.get("zoom_clave", ret.get("zoom_clave", True)),
+        "bucle": g.get("bucle", ret.get("bucle", True)),
     }
+    duracion_video = duracion + gancho
     ruta_job = carpeta / "job.json"
     ruta_job.write_text(json.dumps(job, ensure_ascii=False, indent=1), encoding="utf-8")
 
@@ -81,12 +90,13 @@ def main():
     fps, escala = (15, 1) if a.rapido else (config.get("fps", 30), 2)
     mp4 = carpeta / f"{g['id']}{'_rapido' if a.rapido else ''}.mp4"
     mudo = carpeta / "video_mudo.mp4"
-    eventos, musica = render.grabar(ruta_job, duracion, mudo, fps=fps, escala=escala)
+    eventos, musica = render.grabar(ruta_job, duracion_video, mudo, fps=fps, escala=escala)
 
     print("4/4 Mezclando voz, música y efectos")
     mezcla = carpeta / "mezcla.wav"
     sonido = config.get("sonido", {})
-    audio_mod.mezclar(duracion, eventos, musica, mezcla, voz=audio, tipo=g.get("tipo", "comico"),
+    audio_mod.mezclar(duracion_video, eventos, musica, mezcla, voz=audio, desfase_voz=gancho,
+                      tipo=g.get("tipo", "comico"),
                       vol_musica=sonido.get("musica", 0.22), vol_efectos=sonido.get("efectos", 0.7))
     render.unir(mudo, mezcla, mp4)
     mudo.unlink(missing_ok=True)

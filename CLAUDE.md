@@ -78,6 +78,15 @@ Vista previa en vivo: corre `python -m http.server 8000` en la raíz y abre `htt
 3. Prueba con `--sin-voz --rapido`, revisa los cuadros (por ejemplo, saca una grilla con ffmpeg) y ajusta las cámaras. Los errores más comunes son objetos que tapan la cámara y etiquetas que quedan fuera del cuadro.
 4. Haz el video final con voz.
 
+## Retención (lo más importante: la meta es crecer la cuenta rápido)
+
+El motor aplica esto a TODOS los videos (`config.json → retencion`; el guion puede cambiar cualquiera):
+- **Gancho** (`gancho`: 0.9 s): el video arranca mostrando el clímax, luego un destello blanco y empieza la historia. La escena dice cuál es su clímax con `gancho()`, que devuelve un segundo de la historia; si no lo dice, se usa el 60 %. `"gancho": false` lo apaga. La voz, la música y los efectos se corren solos.
+- **Cortes automáticos** (`corte_max`: 1.6 s): un plano más largo se parte en sub-planos (acercamiento, otro lado, ángulo bajo) alrededor del punto al que mira la cámara. La escena puede excluir planos con `sinCortes: ['remate']`.
+- **Empujón en palabras clave** (`zoom_clave`): cuando la voz dice el inicio de una `*palabra clave*`, la cámara se cierra de golpe y tiembla un poco.
+- **Bucle** (`bucle`): el último 0,4 s se funde con el primer cuadro, así el video se repite sin que se note el corte.
+- En los guiones cómicos: arriesga en el gancho y deja el remate seco. Cada 1 o 2 segundos tiene que pasar algo nuevo en pantalla.
+
 ## Sonido
 
 - Los efectos y la música se generan con código (sin archivos ni derechos de autor). Volúmenes en `config.json → sonido → {musica, efectos}` (por defecto 0.22 y 0.7).
