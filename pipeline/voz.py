@@ -24,7 +24,12 @@ MODELOS_POR_DEFECTO = [
 def armar_prompt(texto, cfg):
     if not any(cfg.get(k) for k in ("perfil", "escena", "notas")):
         return f"{cfg.get('estilo', 'Lee en español latino, con tono natural')}:\n{texto}"
-    partes = []
+    # Sin esta instrucción algunas voces (Fenrir, Puck) leen en voz alta las notas de director.
+    partes = [
+        "Speak ONLY the text under '# TRANSCRIPT', word for word, in Spanish. "
+        "The AUDIO PROFILE, THE SCENE and DIRECTOR'S NOTES sections are acting directions: "
+        "never read them aloud."
+    ]
     if cfg.get("perfil"):
         partes.append(f"# AUDIO PROFILE\n{cfg['perfil']}")
     if cfg.get("escena"):
@@ -43,7 +48,8 @@ def generar(texto, cfg, ruta_wav, voz=None):
     if not clave:
         raise SystemExit("Falta GEMINI_API_KEY. Copia .env.example a .env y pega tu API key de Google AI Studio.")
 
-    cliente = genai.Client(api_key=clave)
+    # La voz (speech_config) solo existe en v1beta; las versiones nuevas del SDK usan otra por defecto.
+    cliente = genai.Client(api_key=clave, http_options=types.HttpOptions(api_version="v1beta"))
     voz = voz or cfg.get("voz", "Fenrir")
     modelos = [cfg["modelo"]] if cfg.get("modelo") else MODELOS_POR_DEFECTO
     prompt = armar_prompt(texto, cfg)
@@ -64,7 +70,10 @@ def generar(texto, cfg, ruta_wav, voz=None):
                         ),
                     ),
                 )
-                pcm = resp.candidates[0].content.parts[0].inline_data.data
+                cand = resp.candidates[0] if resp.candidates else None
+                if cand is None or cand.content is None or not cand.content.parts:
+                    raise RuntimeError(f"Gemini respondió sin audio (motivo: {getattr(cand, 'finish_reason', None)})")
+                pcm = cand.content.parts[0].inline_data.data
                 with wave.open(str(ruta_wav), "wb") as w:
                     w.setnchannels(1)
                     w.setsampwidth(2)
