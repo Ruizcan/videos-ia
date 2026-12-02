@@ -1,0 +1,71 @@
+{
+  "id": "escaleras_cepillos",
+  "tipo": "explicativo",
+  "escena": "escaleras_cepillos",
+  "cola": 1.6,
+  "corte_max": 2.4,
+  "fuentes": [
+    "CPSC, comunicado 08-264 (mayo 2008): 77 atrapamientos desde enero de 2006, todos menos dos con zuecos/sandalias blandas",
+    "Development Bureau Hong Kong: los cepillos deflectores protegen los pies del espacio entre zócalo y escalones",
+    "Patente US7264105: la ranura debe existir para evitar fricción, calor y desgaste"
+  ],
+  "texto": "[curious, intriguing, lowering voice] ¿Por qué las *escaleras eléctricas* tienen *cepillos* a los lados? [playful, slightly mocking] No, no es para *limpiarte los zapatos*. [engaged, explaining to a friend] Entre los *escalones*, que se mueven, y la *pared* de los lados, que está quieta, hay una *ranura* chiquitica. Y tiene que existir: si el escalón rozara la pared, se *calentaría* y se gastaría. [more serious] El problema es que si tu zapato toca esa pared, la *fricción* lo frena... mientras el escalón lo sigue jalando. [tense] Y lo *arrastra* hacia la ranura. [emphatic, revealing] Por eso están los cepillos. Se llaman *deflectores*, y su trabajo es *alejar tu pie* del borde antes de que llegue ahí. [dramatic] Y no es exageración: en Estados Unidos, en poco más de dos años, se reportaron *setenta y siete atrapamientos*... [dramatic pause] y casi todos con *zapatos blandos*, como sandalias y zuecos de goma. [warm, upbeat] Así que ya sabes: párate en el *centro del escalón*. Sígueme para más datos curiosos.",
+  "planos": [
+    {
+      "plano": "pregunta",
+      "desde": "¿Por"
+    },
+    {
+      "plano": "mito",
+      "desde": "No"
+    },
+    {
+      "plano": "ranura",
+      "desde": "Entre",
+      "etiqueta": "Ranura",
+      "ancla": "ranura"
+    },
+    {
+      "plano": "porque",
+      "desde": "tiene",
+      "etiqueta": "Fricción = calor"
+    },
+    {
+      "plano": "problema",
+      "desde": "problema",
+      "etiqueta": "Sin cepillos"
+    },
+    {
+      "plano": "arrastra",
+      "desde": "arrastra"
+    },
+    {
+      "plano": "cepillos",
+      "desde": "Por",
+      "etiqueta": "Deflector",
+      "ancla": "cepillo"
+    },
+    {
+      "plano": "desvio",
+      "desde": "alejar"
+    },
+    {
+      "plano": "dato",
+      "desde": "Estados"
+    },
+    {
+      "plano": "blandos",
+      "desde": "casi",
+      "etiqueta": "Zapato blando",
+      "ancla": "zapato"
+    },
+    {
+      "plano": "consejo",
+      "desde": "Así"
+    },
+    {
+      "plano": "cierre",
+      "desde": "Sígueme"
+    }
+  ]
+}

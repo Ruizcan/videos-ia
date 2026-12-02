@@ -135,10 +135,39 @@ def _boing():
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.25) * 0.8
 
 
+def _error():
+    d = 0.45
+    t = _t(d)
+    onda = np.sign(np.sin(2 * np.pi * 140 * t)) * 0.5 + np.sign(np.sin(2 * np.pi * 147 * t)) * 0.5
+    return _pasabajos(onda, 1800) * np.minimum(1, (d - t) / 0.05) * 0.45
+
+
+def _ding():
+    d = 1.0
+    t = _t(d)
+    return (np.sin(2 * np.pi * 1318.5 * t) + 0.5 * np.sin(2 * np.pi * 1975.5 * t)) * np.exp(-t / 0.3) * 0.45
+
+
+def _tic():
+    return _pasabajos(_ruido(0.03, 9), 6000) * _env(0.03, 0.0005, 0.006) * 1.2
+
+
+def _chispa():
+    d = 0.12
+    return _pasabajos(_ruido(d, 10), 9000) * _env(d, 0.001, 0.02) * 0.9
+
+
+def _alerta():
+    d = 0.35
+    t = _t(d)
+    return np.sign(np.sin(2 * np.pi * 880 * t)) * np.minimum(1, (d - t) / 0.03) * np.minimum(1, t / 0.005) * 0.22
+
+
 EFECTOS = {
     "pop": _pop, "whoosh": _whoosh, "paso": _paso, "golpe": _golpe, "plop": _plop,
     "silbido": _silbido, "mordisco": _mordisco, "trago": _trago,
     "caida": _caida, "claxon": _claxon, "frenazo": _frenazo, "motor": _motor, "boing": _boing,
+    "error": _error, "ding": _ding, "tic": _tic, "chispa": _chispa, "alerta": _alerta,
 }
 
 
@@ -165,6 +194,32 @@ def _suspenso(dur):
     salida = zumbido + cuerda + latido * 0.9
     entrada = np.minimum(1, t / 0.4)
     return salida * entrada
+
+
+def _curiosidad(dur):
+    """Fondo para explicativos: arpegio suave de 'descubrimiento' (la menor → fa → do → sol) con pulso."""
+    t = _t(dur)
+    salida = np.zeros_like(t)
+    acordes = [[220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [130.81, 164.81, 196.0], [196.0, 246.94, 293.66]]
+    paso = 0.25
+    n = int(dur / paso)
+    nota_d = 0.6
+    tt = _t(nota_d)
+    for k in range(n):
+        acorde = acordes[(k // 8) % 4]
+        f = acorde[k % 3] * (2 if k % 4 == 3 else 1)
+        nota = (np.sin(2 * np.pi * f * tt) + 0.3 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt / 0.18) * 0.35
+        i = int(k * paso * SR)
+        fin = min(len(salida), i + len(nota))
+        salida[i:fin] += nota[: fin - i]
+    # colchón grave
+    bajo = np.zeros_like(t)
+    for k in range(int(dur / 2) + 1):
+        f = acordes[k % 4][0] / 2
+        i0, i1 = int(k * 2 * SR), min(len(t), int((k + 1) * 2 * SR))
+        seg = t[i0:i1] - t[i0] if i1 > i0 else t[:0]
+        bajo[i0:i1] = np.sin(2 * np.pi * f * seg) * 0.22 * np.minimum(1, seg / 0.3)
+    return (salida + bajo) * np.minimum(1, t / 1.0) * np.minimum(1, (dur - t) / 0.8)
 
 
 def _final(dur=2.5):
@@ -253,6 +308,8 @@ def mezclar(duracion, eventos, musica, ruta_salida, voz=None, tipo="comico",
             hasta = m.get("hasta", duracion)
             if m["tipo"] == "suspenso":
                 _sumar(pista_musica, _suspenso(max(0.1, hasta - desde)), desde, 1.0)
+            elif m["tipo"] == "curiosidad":
+                _sumar(pista_musica, _curiosidad(max(0.1, hasta - desde)), desde, 1.0)
             elif m["tipo"] == "final":
                 _sumar(pista_musica, _final(), desde, 1.0)
 

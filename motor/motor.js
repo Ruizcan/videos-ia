@@ -114,6 +114,7 @@ const inicioClaves = job.palabras.filter((p, i) => p.clave && !(i > 0 && job.pal
 
 // la cámara recuerda a qué mira, para poder variar el ángulo sin que la escena lo sepa
 const objetivo = new THREE.Vector3();
+ctx.objetivo = objetivo; // la escena puede leerlo (p. ej. para enfocar el desenfoque de fondo)
 const lookAtOriginal = camara.lookAt.bind(camara);
 camara.lookAt = (x, y, z) => { if (x.isVector3) objetivo.copy(x); else objetivo.set(x, y, z); lookAtOriginal(objetivo); };
 const EJE_Y = new THREE.Vector3(0, 1, 0);
@@ -179,7 +180,8 @@ window.ponerTiempo = function (tv) {
     imgBucle.style.opacity = kb;
     subs.style.opacity = 1 - kb;
   }
-  renderer.render(escena, camara);
+  // una escena puede renderizar con post-proceso (desenfoque, brillo…) definiendo renderizar()
+  if (escenaViva.renderizar) escenaViva.renderizar(t, tv); else renderer.render(escena, camara);
   camara.fov = fov0; camara.updateProjectionMatrix();
 };
 

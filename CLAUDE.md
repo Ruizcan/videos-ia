@@ -7,7 +7,7 @@ El dueño es Audi (creador de contenido). Trabaja en Windows con VS Code. Explí
 ## Tipos de video
 
 1. **Cómico "dato absurdo" (15–20 s).** Arranca con "¿Sabías que…?", se va complicando con detalles absurdos y cierra con un remate obvio y un gag visual. Termina con "Sígueme para más datos". Narrador serio y documental. Ejemplo: `guiones/arepa_hipopotamo.json`.
-2. **Explicativo "¿Por qué…?" (≈60 s), estilo CGI.** Gancho con la pregunta, "no es por X", explicación con planos cercanos, un dato fuerte con número y cierre. Este tipo todavía no tiene plantilla: es el siguiente paso.
+2. **Explicativo "¿Por qué…?" (≈60 s), estilo CGI.** Gancho con la pregunta, desmentir el mito ("no es para X"), explicación con planos macro, un dato fuerte con número (contador) y un consejo final. Ejemplo completo: `guiones/escaleras_cepillos.json` + `escenas/escaleras_cepillos.js`.
 
 ## Cómo funciona
 
@@ -69,6 +69,7 @@ python hacer_video.py guiones/<id>.json --sin-voz --rapido   # prueba rápida: s
 python hacer_video.py guiones/<id>.json                       # video final con voz
 python hacer_video.py guiones/<id>.json --rehacer-voz         # cambiar la voz
 ```
+Revisar cuadros sueltos sin renderizar: `python -m pipeline.cuadros salida/<id>/job.json --planos`.
 Vista previa en vivo: corre `python -m http.server 8000` en la raíz y abre `http://localhost:8000/motor/index.html?job=../salida/<id>/job.json&play=1`.
 
 ## Para hacer un video nuevo (cómico): NO hay que programar
@@ -102,6 +103,21 @@ Se hacen en `motor/catalogo.js` (AMENAZAS + IMPACTOS_VALIDOS, COSAS, LUGARES) y 
 
 Para algo que no encaje en la fórmula, crea `escenas/<id>.js` (ver `arepa_hipopotamo.js`). Prueba con `--sin-voz --rapido`, revisa los cuadros con una grilla de ffmpeg y ajusta las cámaras. Los errores más comunes son objetos que tapan la cámara y etiquetas fuera de cuadro.
 
+## Para hacer un video EXPLICATIVO (1 minuto)
+
+Cada tema necesita su propia escena (los objetos cambian), pero el kit `motor/explicativo.js` hace lo difícil:
+- `crearCine(ctx, {brillo, umbral, reflejos})`: post-proceso de cine (desenfoque de fondo enfocado en lo que mira la cámara, brillo en luces y reflejos en el metal). Usa `cine.apertura` por plano (0.001 general, 0.012 macro, 0.02 fondo muy borroso) y devuelve `renderizar: () => cine.renderizar()` desde la escena.
+- `crearGraficos()`: `sello('no'|'si', texto, k)` (X roja o check verde), `contador(valor, etiqueta, fuente, k)`, `alerta(k)` (borde rojo de peligro) y `viñeta(k)`. Llama `limpiar()` al inicio de cada cuadro.
+- `macro(camara, objetivo, desde, k, acercar)` y `orbitar(...)` para cámaras; `cuandoDice(job, 'palabra', desde)` para sincronizar algo con una palabra exacta (el contador sube cuando la voz dice el número).
+- Sonidos extra: `error`, `ding`, `tic`, `chispa`, `alerta`. Música: `{tipo:'curiosidad'}`.
+
+Pasos:
+1. **Investiga y verifica los datos** con fuentes reales antes de escribir. Ponlas en `"fuentes"` del guion y muestra la fuente del número en el contador. Nunca inventes cifras.
+2. Guion de unas 140-150 palabras con esta estructura: pregunta → "No, no es para…" (mito) → cómo funciona (2 o 3 planos) → el problema o peligro → la solución → dato con número → consejo → "Sígueme para más datos curiosos". `"tipo": "explicativo"`, `"corte_max": 2.4`. Etiquetas de voz: `[curious, intriguing]`, `[playful]`, `[engaged, explaining to a friend]`, `[tense]`, `[emphatic, revealing]`, `[dramatic pause]`, `[warm, upbeat]`.
+3. Copia la estructura de `escenas/escaleras_cepillos.js`: ambiente oscuro con luces de color al fondo (para el bokeh), el objeto protagonista con buen detalle, un modelo "macro" para los planos cercanos, una función `planos` por plano y `gancho()` en el momento más impactante.
+4. Revisa los encuadres SIN renderizar todo: `python hacer_video.py guiones/<id>.json --sin-voz --rapido` una vez (crea el job) y luego `python -m pipeline.cuadros salida/<id>/job.json --planos`, que saca un cuadro por plano y `cuadros/grilla.png`. Ajusta y repite solo el paso de cuadros.
+5. Errores típicos: luces emisivas muy fuertes que lavan la imagen (sube `umbral`, baja `ei`), una pierna o un vidrio tapando la cámara, objetos que salen del cuadro porque la cámara sigue al escalón y no al objeto.
+
 ## Retención (lo más importante: la meta es crecer la cuenta rápido)
 
 El motor aplica esto a TODOS los videos (`config.json → retencion`; el guion puede cambiar cualquiera):
@@ -125,5 +141,5 @@ El motor aplica esto a TODOS los videos (`config.json → retencion`; el guion p
 
 ## Pendiente
 
-- Plantilla explicativa de 1 minuto en CGI (varias escenas, macro, desenfoque de fondo y contador de datos).
+- Más temas explicativos (cada uno con su escena).
 - Más piezas en el catálogo (más animales, objetos y lugares) y más tipos de impacto.
